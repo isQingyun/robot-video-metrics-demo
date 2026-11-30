@@ -121,6 +121,40 @@ th:first-child,td:first-child { text-align: left; }
 .metric-facts { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 3px 12px; margin: 8px 0 0; }
 .metric-facts dt { font-weight: 600; }
 .metric-facts dd { margin: 0; }
+.metric-lineup { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.all-scores { margin-top: 12px; }
+.all-scores caption, #detail-title { margin: 8px 0 6px; color: var(--ink); text-align: left; font-size: .95rem; font-weight: 600; }
+.all-scores th, .all-scores td { padding-block: 8px; }
+.all-scores .overall-score { color: var(--ink); font-weight: 650; }
+.score-choice { color: var(--muted); background: transparent; font-size: inherit; font-weight: 600; border: 0; padding: 4px 0; }
+.score-choice:hover, .score-choice[aria-pressed="true"] { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.score-unit { color: var(--muted); font-size: .68rem; margin-left: 3px; }
+#metric-detail-panel { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 4px; }
+#metric-note { margin-bottom: 9px; font-size: .8rem; }
+.roi-panel { margin-top: 20px; }
+.roi-source { color: var(--muted); font-size: .81rem; }
+.roi-body { padding: 15px 23px 17px; }
+.roi-description { color: var(--ink); font-size: .86rem; }
+.roi-key { display: inline-block; width: 12px; height: 12px; border: 2px solid #ffda4a; outline: 1px solid #553e05; margin-inline: 1px 8px; vertical-align: -1px; }
+.roi-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 12px 0 10px; }
+#roi-version { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+#roi-version button { border: 0; padding: 5px 11px; background: var(--white); color: var(--muted); font-size: .81rem; }
+#roi-version button:focus-visible { outline-offset: -3px; }
+#roi-version button[aria-pressed="true"] { color: var(--blue-dark); background: var(--blue-wash); font-weight: 650; }
+.roi-zoom-label { display: flex; align-items: center; gap: 5px; font-size: .81rem; color: var(--muted); cursor: pointer; }
+.roi-zoom-label input { accent-color: var(--blue); }
+.roi-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.roi-figure { margin: 0; min-width: 0; }
+.roi-figure h4 { margin: 0 0 4px; font-size: .84rem; font-weight: 600; }
+.roi-stage { display: grid; place-items: center; height: 164px; background: #26313b; overflow: hidden; border-radius: 4px; }
+.roi-frame { position: relative; overflow: hidden; }
+.roi-pair.zoom-in .roi-frame { transform: scale(var(--roi-zoom, 1)); }
+.roi-frame video,.roi-frame img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: fill; }
+.roi-outline { position: absolute; pointer-events: none; outline: 2px solid #ffda4a; box-shadow: 0 0 0 3px #3c321d; }
+.roi-pair.zoom-in .roi-outline { outline-width: calc(2px / var(--roi-zoom, 1)); box-shadow: 0 0 0 calc(3px / var(--roi-zoom, 1)) #3c321d; }
+.roi-placeholder { padding: 8px; color: #e8edf2; text-align: center; font-size: .82rem; }
+.roi-coordinates { margin-top: 4px; font: .76rem/1.6 "IBM Plex Mono", Consolas, monospace; color: var(--muted); overflow-wrap: anywhere; }
+#roi-local-note { margin-top: 9px; font-size: .8rem; }
 @media (max-width: 960px) {
   .topbar-inner, .page { width: calc(100% - 48px); }
   .workspace { gap: 14px; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); }
@@ -129,12 +163,19 @@ th:first-child,td:first-child { text-align: left; }
   .form-bottom { padding-left: 16px; padding-right: 16px; }
 }
 @media (max-width: 760px) {
+  .roi-body { padding-inline: 16px; }
   .workspace { grid-template-columns: 1fr; }
   .empty-state { min-height: 92px; flex-direction: row; text-align: left; }
   .intro { padding-top: 30px; }
   .metric-list { column-gap: 14px; }
 }
 @media (max-width: 520px) {
+  .roi-pair { column-gap: 8px; }
+  .roi-stage { height: 124px; }
+  .roi-frame { max-height: 124px; max-width: calc(124px * var(--roi-aspect, 1)); }
+  .roi-coordinates { font-size: .72rem; }
+  .all-scores { font-size: .75rem; }
+  .score-choice { white-space: normal; text-align: left; }
   .page,.topbar-inner { width: calc(100% - 28px); }
   .topbar-inner { min-height: 55px; gap: 10px; }
   .topbar nav { margin-left: auto; } .topbar nav a:first-child { display: none; } .host { display: none; }

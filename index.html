@@ -7,10 +7,12 @@
   <meta name="theme-color" content="#f7f8fa">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
   <title>三视角视频评测 · 机器人视觉评测</title>
-  <link rel="stylesheet" href="./styles.css?v=catalog3">
+  <link rel="stylesheet" href="./styles.css?v=quality5">
   <link rel="stylesheet" href="./demo.css?v=workbench2">
-  <script src="./catalog.js?v=catalog3" defer></script>
-  <script src="./app.js?v=catalog3" defer></script>
+  <script src="./catalog.js?v=quality5" defer></script>
+  <script src="./sample-result.js?v=quality5" defer></script>
+  <script src="./workbench.js?v=quality5" defer></script>
+  <script src="./app.js?v=quality5" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳到工作台</a>
@@ -32,7 +34,7 @@
         <form id="evaluation-form" enctype="multipart/form-data">
           <div class="video-matrix" id="video-matrix"></div>
           <div class="form-bottom">
-            <p>支持 MP4、MOV<br>静态演示仅预览文件配对，不上传或计算。</p>
+            <p>支持 MP4、MOV<br>静态演示在本机预览配对和腕部区域，计算请使用 gnode05。</p>
             <button class="primary" id="submit-job" type="submit" disabled>预览提交</button>
           </div>
         </form>
@@ -42,7 +44,7 @@
       <section class="panel result-panel" id="demo" aria-labelledby="result-heading">
         <div class="panel-heading"><h2 id="result-heading">计算结果</h2><span class="status" id="job-status" role="status">待计算</span></div>
         <div class="result-content">
-          <h3 class="metric-heading">MS-SSIM</h3>
+          <p class="metric-lineup">MS-SSIM · PSNR · SSIM · VSD · MV-RoleLocal</p>
           <div id="result-empty" class="empty-state">
             <div class="empty-plot" aria-hidden="true"><i></i><i></i><i></i></div>
             <p>选择三组配对视频预览提交，或<br><button class="text-button sample-action" id="open-sample" type="button">查看合成样例</button></p>
@@ -57,10 +59,16 @@
             <a class="text-button" href="#api">查看提交接口</a>
           </div>
           <div id="results" hidden>
-            <div class="result-number"><output id="mean-score"></output><span>三视角等权平均</span></div>
             <div class="table-wrap">
-              <table><caption class="sr-only">各视角逐帧 MS-SSIM 的统计结果</caption><thead><tr><th scope="col">视角</th><th scope="col">帧数</th><th scope="col">均值</th><th scope="col">中位数</th><th scope="col">P95</th></tr></thead><tbody id="score-rows"></tbody></table>
+              <table class="all-scores"><caption>配对视频得分</caption><thead><tr><th scope="col">指标</th><th scope="col">汇总</th><th scope="col">头部</th><th scope="col">左腕</th><th scope="col">右腕</th></tr></thead><tbody id="metric-scores"></tbody></table>
             </div>
+            <section id="metric-detail-panel" aria-labelledby="detail-title" aria-live="polite">
+              <h3 id="detail-title"></h3>
+              <p id="metric-note" class="muted"></p>
+              <div class="table-wrap">
+                <table><caption class="sr-only">各视角的有效帧和统计值</caption><thead><tr><th scope="col">视角</th><th scope="col">有效 / 总帧</th><th scope="col">分数</th><th scope="col" id="median-heading">中位数</th><th scope="col" id="p95-heading">P95</th></tr></thead><tbody id="score-rows"></tbody></table>
+              </div>
+            </section>
           </div>
           <div id="sample-detail" hidden>
             <p class="muted">以上分数来自预先计算的合成样例，每个视角 8 帧。</p>
@@ -81,6 +89,18 @@
         </div>
       </section>
     </div>
+    <section class="panel roi-panel" id="roi-panel" data-samples="./samples/" aria-labelledby="roi-title">
+      <div class="panel-heading"><h2 id="roi-title">MV-RoleLocal 腕部区域</h2><span class="roi-source" id="roi-source">合成样例首帧</span></div>
+      <div class="roi-body">
+        <p class="roi-description"><span class="roi-key" aria-hidden="true"></span>黄色框标出每帧参与比较的中心 24 × 24 像素。两腕分别计算，汇总取有效区域误差最大值。</p>
+        <div class="roi-tools">
+          <div id="roi-version" role="group" aria-label="腕部预览视频版本"><button type="button" data-version="clean" aria-pressed="true">原始视频</button><button type="button" data-version="comp" aria-pressed="false">压缩视频</button></div>
+          <label class="roi-zoom-label"><input id="roi-zoom" type="checkbox">放大中心区域</label>
+        </div>
+        <div class="roi-pair" id="roi-pair"></div>
+        <p id="roi-local-note" class="muted" hidden>本地预览按浏览器显示画幅标框。带旋转或非方形像素的视频，以服务解码首帧和像素坐标为准。</p>
+      </div>
+    </section>
     <section class="catalog" id="catalog" aria-labelledby="catalog-heading">
       <div class="catalog-header" id="metrics"><h2 id="catalog-heading">指标目录</h2><span id="catalog-count" class="muted"></span></div>
       <p id="catalog-message" role="status">正在读取指标目录…</p>
@@ -107,13 +127,13 @@
     <details id="api" class="metric-item api-reference">
       <summary><span class="metric-name">计算服务接口说明</span><span class="availability">HTTP API</span></summary>
       <div class="metric-detail">
-        <p>以下路径相对于计算服务，支持同一视角逐帧对应的 MP4 或 MOV。每对视频的帧数、分辨率、显示旋转角及相对时间戳须匹配，画面短边至少 161 像素。</p>
+        <p>以下路径相对于计算服务，支持同一视角逐帧对应的 MP4 或 MOV。每对视频的帧数、分辨率、显示旋转角及相对时间戳须匹配，五尺度 MS-SSIM 要求画面短边至少 161 像素。</p>
         <dl class="routes">
           <dt><code>GET /api/metrics</code></dt><dd>获取指标分类、定义、所需资料和可计算状态。</dd>
           <dt><code>GET /api/metrics/{metric_id}</code></dt><dd>获取单项定义。例如 <code>/api/metrics/caia_loss</code>。</dd>
-          <dt><code>POST /api/jobs</code></dt><dd>使用 <code>multipart/form-data</code> 提交六个文件。三个原片字段为 <code>head_clean</code>、<code>left_wrist_clean</code> 和 <code>right_wrist_clean</code>，对应的压缩片字段为 <code>head_comp</code>、<code>left_wrist_comp</code> 和 <code>right_wrist_comp</code>。默认计算 MS-SSIM；受理后返回 HTTP 202、任务 <code>id</code> 和状态 <code>queued</code>。</dd>
-          <dt><code>POST /api/metrics/{metric_id}/jobs</code></dt><dd>按指标标识提交相同的配对文件。<code>ms_ssim</code> 已实现，预留指标返回 HTTP 501。</dd>
-          <dt><code>GET /api/jobs/{job_id}</code></dt><dd>查询 <code>queued</code>、<code>running</code>、<code>completed</code> 或 <code>failed</code> 状态。任务完成后，<code>result.views</code> 提供各视角的帧数、均值、中位数和 P95，<code>result.mean</code> 提供三视角等权均值。失败原因记录于 <code>error</code>。</dd>
+          <dt><code>POST /api/jobs</code></dt><dd>使用 <code>multipart/form-data</code> 提交六个文件。三个原片字段为 <code>head_clean</code>、<code>left_wrist_clean</code> 和 <code>right_wrist_clean</code>，对应的压缩片字段为 <code>head_comp</code>、<code>left_wrist_comp</code> 和 <code>right_wrist_comp</code>。默认一次计算 MS-SSIM、PSNR、SSIM、VSD 和 MV-RoleLocal。受理后返回 HTTP 202、任务 <code>id</code> 和状态 <code>queued</code>。</dd>
+          <dt><code>POST /api/metrics/{metric_id}/jobs</code></dt><dd>按指标标识提交相同的配对文件。支持 <code>ms_ssim</code>、<code>psnr</code>、<code>ssim</code>、<code>vsd</code>、<code>mv_rolelocal</code>。预留指标返回 HTTP 501。</dd>
+          <dt><code>GET /api/jobs/{job_id}</code></dt><dd>查询 <code>queued</code>、<code>running</code>、<code>completed</code> 或 <code>failed</code> 状态。组合任务的 <code>result.metrics</code> 按指标提供汇总、各视角分数、有效帧数及覆盖状态。腕部记录中还提供源图尺寸和计算区域的像素边界。失败原因记录于 <code>error</code>。</dd>
         </dl>
       </div>
     </details>

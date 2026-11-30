@@ -21,12 +21,11 @@ const metricCatalog = [
     "category": "traditional",
     "description": "根据原片和压缩片对应像素的均方误差计算峰值信噪比，单位为 dB。",
     "requires": [
-      "帧对齐的原片与压缩片",
-      "像素动态范围与颜色通道口径"
+      "帧对齐的原片与压缩片"
     ],
     "direction": "越高越好",
-    "purpose": "",
-    "available": false,
+    "purpose": "汇总 RGB 帧均方误差后转换为 dB，完全相同为正无穷。",
+    "available": true,
     "input_scope": "frame_pair"
   },
   {
@@ -36,13 +35,42 @@ const metricCatalog = [
     "category": "traditional",
     "description": "逐帧比较原片和压缩片在单一尺度下的局部亮度、对比度和结构。",
     "requires": [
-      "帧对齐的原片与压缩片",
-      "颜色通道与 SSIM 窗口设置"
+      "帧对齐的原片与压缩片，短边至少 11 像素"
     ],
     "direction": "越高越好",
-    "purpose": "",
-    "available": false,
+    "purpose": "对三个 RGB 通道使用 11×11 高斯窗口，先逐帧再逐视角平均。",
+    "available": true,
     "input_scope": "frame_pair"
+  },
+  {
+    "id": "vsd",
+    "name": "VSD",
+    "group": "前景与几何",
+    "category": "proxy",
+    "description": "用相位相关估计配对画面的整体平移，报告各视角可靠帧的最大位移（像素）。",
+    "requires": [
+      "同视角、帧对齐的原片与压缩片",
+      "用于配准的画面纹理"
+    ],
+    "direction": "越低越好",
+    "purpose": "检查整幅画面是否错位，报告有效帧数。",
+    "available": true,
+    "input_scope": "frame_pair"
+  },
+  {
+    "id": "mv_rolelocal",
+    "name": "MV-RoleLocal",
+    "group": "机械臂区域",
+    "category": "proxy",
+    "description": "在两只腕相机的固定中心 24×24 像素区域计算归一化 RGB 均方根误差，报告两腕所有有效帧中的最大误差。",
+    "requires": [
+      "帧对齐的左腕和右腕原片与压缩片",
+      "原片取样区内具备有效纹理"
+    ],
+    "direction": "越低越好",
+    "purpose": "检查腕部局部画面是否受损。请在预览上确认中心窗口覆盖了任务区域。",
+    "available": true,
+    "input_scope": "multiview"
   },
   {
     "id": "masked_kpc",

@@ -5,16 +5,6 @@ const versions = {clean: "原始视频", comp: "压缩视频"};
 const fields = new Map();
 const element = (id) => document.getElementById(id);
 
-// The sample statistics are measured by the scoring service on synthetic videos.
-const exampleResult = {
-  mean: 0.9878993943718766,
-  views: {
-    head: {frames: 8, mean: 1, median: 1, p95: 1},
-    left_wrist: {frames: 8, mean: 0.9757476002886605, median: 0.9763035115193043, p95: 0.9768463806537501},
-    right_wrist: {frames: 8, mean: 0.9879505828269691, median: 0.988147657878617, p95: 0.9884114875091401},
-  },
-};
-
 function make(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -58,6 +48,7 @@ function setFile(field, file) {
   clearResult();
   showMessage("file-error");
   field.file = file;
+  workbench.setFile(field.key, file);
   field.slot.classList.toggle("selected", Boolean(file));
   field.name.textContent = file ? file.name : "选择文件";
   field.name.title = file ? file.name : "";
@@ -95,7 +86,7 @@ function addFileField(row, camera, version) {
   slot.append(control, meta);
   row.append(slot);
 
-  const field = {slot, input, icon, name, meta, size, remove, label, file: null};
+  const field = {key, slot, input, icon, name, meta, size, remove, label, file: null};
   fields.set(key, field);
   input.addEventListener("change", () => {
     if (input.files.length) setFile(field, input.files[0]);
@@ -182,23 +173,7 @@ function renderCatalog(metrics) {
 }
 
 function renderResults(result) {
-  if (!Number.isFinite(result?.mean) || !result.views) throw new Error("结果格式异常，缺少三视角统计。");
-  const rows = document.createDocumentFragment();
-  for (const [camera, label] of Object.entries(cameras)) {
-    const view = result.views[camera];
-    if (!view || !Number.isInteger(view.frames) || view.frames <= 0 ||
-        ![view.mean, view.median, view.p95].every(Number.isFinite)) {
-      throw new Error(label + "的计算结果不完整。");
-    }
-    const row = make("tr");
-    const header = make("th", "", label);
-    header.scope = "row";
-    row.append(header, make("td", "", view.frames.toLocaleString("zh-CN")));
-    for (const stat of [view.mean, view.median, view.p95]) row.append(make("td", "", stat.toFixed(4)));
-    rows.append(row);
-  }
-  element("score-rows").replaceChildren(rows);
-  element("mean-score").textContent = result.mean.toFixed(4);
+  workbench.renderScores(result);
   element("result-empty").hidden = true;
   element("request-preview").hidden = true;
   element("sample-detail").hidden = false;
@@ -207,7 +182,8 @@ function renderResults(result) {
 }
 
 function showSample() {
-  renderResults(exampleResult);
+  renderResults(window.workbenchSampleResult);
+  workbench.useSample();
 }
 
 function showSampleView(camera) {
@@ -237,6 +213,7 @@ function showRequest(event) {
   element("request-rows").replaceChildren(rows);
   element("result-empty").hidden = true;
   element("request-preview").hidden = false;
+  workbench.useFiles();
   setStatus("提交预览", "active");
 }
 
@@ -254,6 +231,7 @@ for (const button of document.querySelectorAll(".sample-action")) {
 }
 element("close-sample").addEventListener("click", () => {
   clearResult();
+  workbench.useFiles();
   element("open-sample").focus({preventScroll: true});
 });
 for (const button of document.querySelectorAll("[data-view]")) {
@@ -266,6 +244,7 @@ element("sample-frames").addEventListener("toggle", () => {
 });
 document.querySelector('a[href="#api"]').addEventListener("click", () => { element("api").open = true; });
 window.addEventListener("hashchange", openAnchor);
+workbench.init();
 buildMatrix();
 renderCatalog(metricCatalog);
 openAnchor();
